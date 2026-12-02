@@ -1,0 +1,21 @@
+# Let's Encrypt ClusterIssuer (DNS-01 via Cloudflare)
+# HTTP-01 is IMPOSSIBLE here: CF Access gates the origin with a 302 login
+# redirect that LE cannot follow. DNS-01 creates _acme-challenge TXT records
+# through the CF API instead (token needs Zone -> DNS -> Edit).
+# Apps use this issuer via cert-manager annotations on their Ingress.
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: letsencrypt-prod
+spec:
+  acme:
+    server: https://acme-v02.api.letsencrypt.org/directory
+    email: admin@example.com
+    privateKeySecretRef:
+      name: letsencrypt-prod-account-key
+    solvers:
+      - dns01:
+          cloudflare:
+            apiTokenSecretRef:
+              name: cloudflare-api-token
+              key: api-token

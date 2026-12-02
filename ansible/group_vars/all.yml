@@ -1,0 +1,9 @@
+---
+admin_user: ops
+# Public key (safe to commit — it is PUBLIC). Replace with your own.
+admin_ssh_pubkey: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI...REPLACE_WITH_YOUR_PUBLIC_KEY ops@example.com"
+
+data_device: /dev/sdb      # paravirtualized block volume (verify with lsblk)
+data_mount: /var/lib/docker
+
+swap_size_mb: 4096

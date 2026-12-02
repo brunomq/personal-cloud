@@ -1,0 +1,35 @@
+# arxiv-morning-brew — Master's own app. Data lives on the node at /data/arxiv
+# (survived the Coolify teardown); exposed via hostPath on this single node.
+# Env secrets come from the `arxiv-morning-brew-secrets` Secret (SOPS later).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: arxiv-morning-brew
+  namespace: apps
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: arxiv-morning-brew}
+  template:
+    metadata:
+      labels: {app: arxiv-morning-brew}
+    spec:
+      containers:
+        - name: arxiv-morning-brew
+          image: ghcr.io/brunomq/arxiv-morning-brew:latest
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - secretRef:
+                name: arxiv-morning-brew-secrets
+          volumeMounts:
+            - name: arxiv-data
+              mountPath: /data
+          resources:
+            requests: {memory: 256Mi, cpu: 200m}
+            limits: {memory: 1Gi}
+      volumes:
+        - name: arxiv-data
+          hostPath:
+            path: /data/arxiv
+            type: Directory

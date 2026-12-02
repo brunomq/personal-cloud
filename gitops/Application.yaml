@@ -1,0 +1,28 @@
+# App-of-apps: ArgoCD watches the gitops/ directory in this repo and
+# auto-syncs everything under it (apps + cert-manager issuer).
+# To add an app: create gitops/base/<app>/ manifests, push, and ArgoCD deploys.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: personal-cloud
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: git@github.com:brunomq/personal-cloud.git
+    targetRevision: HEAD
+    path: gitops/base
+    directory:
+      recurse: true
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: apps
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true

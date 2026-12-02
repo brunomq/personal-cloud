@@ -1,0 +1,175 @@
+---
+# Personal cloud VM configuration: base hardening + Docker
+# (the K3s cluster is installed by k3s.yml separately)
+# Run: ansible-playbook -i inventory.yml playbook.yml
+- name: Configure personal cloud VM
+  hosts: all
+  become: true
+  remote_user: ubuntu
+  gather_facts: true
+
+  handlers:
+    - name: restart sshd
+      ansible.builtin.service:
+        name: ssh # Ubuntu: OpenSSH service unit is "ssh", not "sshd" (Debian-family quirk)
+        state: restarted
+
+  pre_tasks:
+    - name: Wait for SSH to be ready
+      ansible.builtin.wait_for_connection:
+        delay: 5
+        timeout: 300
+
+    - name: Update apt cache
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+
+  tasks:
+    # ---------- user + SSH hardening ----------
+    - name: Create admin user
+      ansible.builtin.user:
+        name: "{{ admin_user }}"
+        groups: sudo
+        append: true
+        shell: /bin/bash
+        create_home: true
+
+    - name: Add admin SSH key
+      ansible.posix.authorized_key:
+        user: "{{ admin_user }}"
+        key: "{{ admin_ssh_pubkey }}"
+
+    - name: Passwordless sudo for admin user
+      ansible.builtin.copy:
+        dest: "/etc/sudoers.d/{{ admin_user }}"
+        content: "{{ admin_user }} ALL=(ALL) NOPASSWD:ALL\n"
+        mode: "0440"
+        validate: /usr/sbin/visudo -cf %s
+
+    - name: Harden sshd (key-only root login; password auth disabled)
+      ansible.builtin.lineinfile:
+        path: /etc/ssh/sshd_config
+        regexp: "^{{ item.key }}"
+        line: "{{ item.key }} {{ item.value }}"
+      loop:
+        - { key: "PermitRootLogin", value: "prohibit-password" }
+        - { key: "PasswordAuthentication", value: "no" }
+        - { key: "PubkeyAuthentication", value: "yes" }
+        - { key: "PermitEmptyPasswords", value: "no" }
+      notify: restart sshd
+
+    # ---------- base packages ----------
+    - name: Install base packages
+      ansible.builtin.apt:
+        name:
+          - ufw
+          - fail2ban
+          - unattended-upgrades
+          - rsync
+          - htop
+          - curl
+          - openssl
+        state: present
+
+    # ---------- firewall ----------
+    - name: UFW — default deny incoming
+      community.general.ufw:
+        state: enabled
+        policy: deny
+        direction: incoming
+
+    - name: UFW — allow SSH (22)
+      community.general.ufw:
+        rule: allow
+        port: "22"
+        proto: tcp
+
+    - name: UFW — allow HTTP/HTTPS (80, 443)
+      community.general.ufw:
+        rule: allow
+        port: "{{ item }}"
+        proto: tcp
+      loop: [80, 443]
+
+    # ---------- unattended upgrades ----------
+    - name: Enable unattended-upgrades
+      ansible.builtin.copy:
+        dest: /etc/apt/apt.conf.d/20auto-upgrades
+        content: |
+          APT::Periodic::Update-Package-Lists "1";
+          APT::Periodic::Unattended-Upgrade "1";
+
+    # ---------- swap ----------
+    - name: Create swapfile
+      ansible.builtin.command: fallocate -l {{ swap_size_mb }}M /swapfile
+      args:
+        creates: /swapfile
+      register: swap_created
+
+    - name: Set swapfile permissions
+      ansible.builtin.file:
+        path: /swapfile
+        mode: "0600"
+
+    - name: Make swap
+      ansible.builtin.command: mkswap /swapfile
+      when: swap_created.changed
+
+    - name: Enable swap
+      ansible.builtin.command: swapon /swapfile
+      when: swap_created.changed
+
+    - name: Add swap to fstab
+      ansible.builtin.lineinfile:
+        path: /etc/fstab
+        line: "/swapfile none swap sw 0 0"
+
+    # ---------- data volume at /var/lib/docker (BEFORE docker installs) ----------
+    - name: Create filesystem on data volume (idempotent)
+      ansible.builtin.filesystem:
+        fstype: ext4
+        dev: "{{ data_device }}"
+      register: fs_result
+
+    - name: Create data mount point
+      ansible.builtin.file:
+        path: "{{ data_mount }}"
+        state: directory
+
+    - name: Get data volume UUID
+      ansible.builtin.command: blkid -s UUID -o value {{ data_device }}
+      register: data_uuid
+      changed_when: false
+
+    - name: Mount data volume at /var/lib/docker (fstab by UUID)
+      ansible.builtin.mount:
+        path: "{{ data_mount }}"
+        src: "UUID={{ data_uuid.stdout }}"
+        fstype: ext4
+        state: mounted
+
+    # ---------- docker (geerlingguy.docker) ----------
+    - name: Refresh apt cache before docker role (covers re-runs where the docker
+        repo task is unchanged and does not notify its apt-cache handler)
+      ansible.builtin.apt:
+        update_cache: true
+
+    - name: Install Docker (geerlingguy.docker role)
+      ansible.builtin.include_role:
+        name: geerlingguy.docker
+      vars:
+        docker_install_compose_plugin: true
+        docker_daemon_options:
+          log-driver: json-file
+          log-opts:
+            max-size: "10m"
+            max-file: "3"
+          # keep docker pools OUT of the VCN's 10.0.0.0/16; NOTE: the role
+          # overwrites daemon.json wholesale, so Coolify's pool config must live
+          # HERE or the role clobbers it on every run.
+          default-address-pools:
+            - base: "172.20.0.0/16"
+              size: 24
+        docker_users:
+          - "{{ admin_user }}"

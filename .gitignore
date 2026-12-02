@@ -1,0 +1,36 @@
+# Terraform / OpenTofu
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+crash.log
+*.tfvars
+!*.tfvars.example
+# Cloudflare edge allowlist — NOT secret, committed for reproducibility
+!tofu/cloudflare.auto.tfvars
+
+# Secrets
+*.pem
+*.key
+id_rsa*
+id_ed25519*
+!*.pub
+
+# Ansible
+*.retry
+inventory.yml
+!inventory.yml.example
+
+# Local tooling
+.venv/
+__pycache__/
+*.py[cod]
+
+# Local
+.vscode/
+.idea/
+*.log
+
+# Internal notes
+.hermes/
