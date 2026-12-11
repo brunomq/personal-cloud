@@ -1,5 +1,7 @@
 # ☁️ Personal Cloud on Oracle Always Free — OpenTofu · Ansible · K3s · ArgoCD
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![Last commit](https://img.shields.io/github/last-commit/brunomq/personal-cloud)](https://github.com/brunomq/personal-cloud/commits/master)
+
 > A **$0/month** production platform on Oracle Cloud's Always Free tier: an ARM VM
 > provisioned with **OpenTofu**, hardened and configured with **Ansible**, running a
 > single-node **K3s** cluster with **ArgoCD app-of-apps GitOps**, cert-manager
@@ -67,7 +69,7 @@ ansible/        playbook.yml (base), k3s.yml (cluster), inventory, group_vars
 gitops/         ArgoCD Application + base manifests (apps, monitoring, cert-manager)
 scripts/        sync-home-ip.sh — keeps the SSH allow-list in step with a dynamic
                 home IP (see Operations)
-docs/           adding apps, WAF rules review
+docs/           adding apps, WAF rules review, public status page runbook
 ```
 
 ## Deploy it yourself
@@ -118,3 +120,6 @@ kubectl -n apps get deploy,pods,ingress     # workloads coming up
   scoped to the box.
 - All app traffic passes Cloudflare (WAF + Access); the origin admits only
   Cloudflare and the operator's IP.
+- One deliberate exception: the **public status page**
+  (`status.example.com`, see [`docs/status-page.md`](docs/status-page.md))
+  bypasses Access so anyone can see up/down without logging in.
