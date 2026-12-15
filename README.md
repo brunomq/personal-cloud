@@ -4,7 +4,7 @@
 
 > A **$0/month** production platform on Oracle Cloud's Always Free tier: an ARM VM
 > provisioned with **OpenTofu**, hardened and configured with **Ansible**, running a
-> single-node **K3s** cluster with **ArgoCD app-of-apps GitOps**, cert-manager
+> single-node **K3s** cluster with **Argo CD GitOps**, cert-manager
 > DNS-01 TLS, a Cloudflare WAF in front, and a Prometheus/Grafana monitoring stack.
 
 > **Sanitization note:** this is a public, sanitized copy of a real running
@@ -17,27 +17,9 @@ See [`docs/trade-offs.md`](docs/trade-offs.md) for known limits and the reasonin
 
 ## Architecture
 
-```mermaid
-flowchart TD
-    GH["GitHub repo (this)"] -->|"tofu apply"| OCI
-    GH -->|"ansible-playbook"| ANS
-    GH -->|"gitops sync"| ARGO
+![HTTPS requests pass through Cloudflare and Traefik to K3s services on one Oracle Cloud VM.](docs/architecture/runtime.svg)
 
-    subgraph OCI["Oracle Cloud Always Free — VM.Standard.A1.Flex ARM · 2 OCPU / 12 GB / 150 GB"]
-        NET["VCN / subnet / security list<br/>reserved public IP<br/>(OpenTofu, remote state in Object Storage)"]
-        NET --> VM["Ubuntu ARM VM"]
-        VM --> ANS["Ansible hardening<br/>key-only SSH · ufw · fail2ban<br/>unattended-upgrades · swap · Docker"]
-        ANS --> K3S["Single-node K3s"]
-        K3S --> ARGO["ArgoCD app-of-apps<br/>prune + selfHeal"]
-        ARGO --> APPS["gitops/base workloads<br/>vaultwarden · uptime-kuma · arxiv-morning-brew"]
-        ARGO --> MON["monitoring<br/>Prometheus · Grafana<br/>node-exporter · kube-state-metrics"]
-        ARGO --> CM["cert-manager<br/>letsencrypt-prod (DNS-01)"]
-    end
-
-    CF["Cloudflare edge<br/>DNS (proxied) · WAF · Access"] -->|"only CF + operator IP reach origin"| NET
-    CM -.->|"ACME DNS-01 TXT"| CF
-    BROWSER["Visitor / operator"] --> CF
-```
+![Operators provision OCI with OpenTofu and configure K3s with Ansible. Argo CD reads gitops/base and syncs resources.](docs/architecture/deployment.svg)
 
 ## What this demonstrates
 
@@ -46,7 +28,7 @@ flowchart TD
 - **Idempotent configuration management** — Ansible hardening (key-only SSH, ufw,
   fail2ban, unattended-upgrades), Docker with log rotation, swap, block-volume
   mount by UUID
-- **GitOps** — ArgoCD app-of-apps over `gitops/base` (`prune` + `selfHeal`);
+- **GitOps** — one Argo CD Application watching `gitops/base` (`prune` + `selfHeal`);
   every workload change is a reviewed git commit
 - **TLS automation** — cert-manager DNS-01 via the Cloudflare API (HTTP-01 is
   impossible behind an Access-gated origin)

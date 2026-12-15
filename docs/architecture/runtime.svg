@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="402" viewBox="0 0 800 402" font-family="Arial, sans-serif" role="img">
+<title>From browser to workload</title>
+<defs><marker id="tip" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L8 4L0 8Z" fill="#9cb6ce"/></marker></defs>
+<rect x="1" y="1" width="798" height="400" rx="12" fill="#0c1625" stroke="#30435a"/>
+<text x="26" y="37" text-anchor="start" font-size="23" fill="#f3f8ff" font-weight="700">From browser to workload</text>
+<text x="774" y="36" text-anchor="end" font-size="14" fill="#62deca" font-weight="700">PERSONAL CLOUD   /   01</text>
+<g>
+<rect x="24" y="62" width="224" height="70" rx="12" fill="#162d49" stroke="#94bfff"/>
+<text x="136.0" y="90" text-anchor="middle" font-size="19" fill="#94bfff" font-weight="700">Browser</text>
+<text x="136.0" y="114" text-anchor="middle" font-size="16" fill="#b9ccdf" font-weight="400">HTTPS request</text>
+</g>
+<path d="M248 97H287" stroke="#9cb6ce" fill="none" stroke-width="2" marker-end="url(#tip)"/>
+<g>
+<rect x="288" y="62" width="488" height="70" rx="12" fill="#103337" stroke="#62deca"/>
+<text x="532.0" y="90" text-anchor="middle" font-size="19" fill="#62deca" font-weight="700">Cloudflare edge</text>
+<text x="532.0" y="114" text-anchor="middle" font-size="16" fill="#b9ccdf" font-weight="400">WAF and Access policies</text>
+</g>
+<rect x="24" y="162" width="752" height="219" rx="12" fill="#111f31" stroke="#415a72"/>
+<text x="44" y="191" text-anchor="start" font-size="15" fill="#94bfff" font-weight="700">OCI   /   ARM VM</text>
+<text x="44" y="215" text-anchor="start" font-size="17" fill="#daeafa" font-weight="700">Single-node K3s</text>
+<g>
+<rect x="288" y="178" width="488" height="70" rx="12" fill="#162d49" stroke="#94bfff"/>
+<text x="532.0" y="206" text-anchor="middle" font-size="19" fill="#94bfff" font-weight="700">Traefik ingress</text>
+<text x="532.0" y="230" text-anchor="middle" font-size="16" fill="#b9ccdf" font-weight="400">Routes by hostname to Kubernetes Services</text>
+</g>
+<path d="M532 132V177" stroke="#9cb6ce" fill="none" stroke-width="2" marker-end="url(#tip)"/>
+<path d="M532 248V268H146" stroke="#9cb6ce" fill="none" stroke-width="2"/>
+<path d="M532 268H654" stroke="#9cb6ce" fill="none" stroke-width="2"/>
+<path d="M146 268v20" stroke="#9cb6ce" fill="none" stroke-width="2" marker-end="url(#tip)"/>
+<path d="M400 268v20" stroke="#9cb6ce" fill="none" stroke-width="2" marker-end="url(#tip)"/>
+<path d="M654 268v20" stroke="#9cb6ce" fill="none" stroke-width="2" marker-end="url(#tip)"/>
+<g>
+<rect x="42" y="289" width="208" height="70" rx="12" fill="#292640" stroke="#c2adff"/>
+<text x="146.0" y="317" text-anchor="middle" font-size="19" fill="#c2adff" font-weight="700">Vaultwarden</text>
+<text x="146.0" y="341" text-anchor="middle" font-size="16" fill="#b9ccdf" font-weight="400">Password vault</text>
+</g>
+<g>
+<rect x="296" y="289" width="208" height="70" rx="12" fill="#292640" stroke="#c2adff"/>
+<text x="400.0" y="317" text-anchor="middle" font-size="19" fill="#c2adff" font-weight="700">Uptime Kuma</text>
+<text x="400.0" y="341" text-anchor="middle" font-size="16" fill="#b9ccdf" font-weight="400">Checks and status</text>
+</g>
+<g>
+<rect x="550" y="289" width="208" height="70" rx="12" fill="#292640" stroke="#c2adff"/>
+<text x="654.0" y="317" text-anchor="middle" font-size="19" fill="#c2adff" font-weight="700">arXiv Morning Brew</text>
+<text x="654.0" y="341" text-anchor="middle" font-size="16" fill="#b9ccdf" font-weight="400">Daily digest</text>
+</g>
+</svg>
