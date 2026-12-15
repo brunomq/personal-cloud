@@ -1,6 +1,6 @@
 # ☁️ Personal Cloud on Oracle Always Free — OpenTofu · Ansible · K3s · ArgoCD
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![Last commit](https://img.shields.io/github/last-commit/brunomq/personal-cloud)](https://github.com/brunomq/personal-cloud/commits/master)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![Last commit](https://img.shields.io/github/last-commit/brunomq/personal-cloud)](https://github.com/brunomq/personal-cloud/commits/master) [![CI](https://github.com/brunomq/personal-cloud/actions/workflows/ci.yml/badge.svg)](https://github.com/brunomq/personal-cloud/actions/workflows/ci.yml)
 
 > A **$0/month** production platform on Oracle Cloud's Always Free tier: an ARM VM
 > provisioned with **OpenTofu**, hardened and configured with **Ansible**, running a
@@ -13,32 +13,30 @@
 > first place: `terraform.tfvars`, `inventory.yml` and keys are gitignored by
 > design, and app secrets are created imperatively in the cluster.
 
+See [`docs/trade-offs.md`](docs/trade-offs.md) for known limits and the reasoning behind them.
+
 ## Architecture
 
-```
- GitHub repo (this)
-      │
-      ▼
-  ┌───────────────┐   OpenTofu   ┌─────────────────────────────────┐
-  │  tofu/        │ ───────────► │ OCI: VCN / subnet / security    │
-  │  remote state │              │ list — VM.Standard.A1.Flex ARM  │
-  │  (Obj. Store) │              │ 2 OCPU / 12 GB + 150 GB volume  │
-  └───────────────┘              └───────────────┬─────────────────┘
-                                                 ▼
-                          ansible/playbook.yml   base hardening, ufw, fail2ban,
-                                                 unattended-upgrades, swap, Docker
-                          ansible/k3s.yml        single-node K3s (server)
-                                                 ▼
-                          ArgoCD (app-of-apps, directory.recurse)
-                          gitops/base/
-                            ├── vaultwarden/          (Deployment, Svc, Ingress, PVC)
-                            ├── uptime-kuma/          (Deployment, Svc, Ingress, PVC)
-                            ├── arxiv-morning-brew/   (Deployment, Svc, Ingress)
-                            ├── monitoring/           Prometheus, Grafana,
-                            │                         node-exporter, kube-state-metrics
-                            └── cert-manager/         letsencrypt-prod (DNS-01 via CF)
-                                                 ▼
-                          Cloudflare: DNS (proxied) + WAF + Access
+```mermaid
+flowchart TD
+    GH["GitHub repo (this)"] -->|"tofu apply"| OCI
+    GH -->|"ansible-playbook"| ANS
+    GH -->|"gitops sync"| ARGO
+
+    subgraph OCI["Oracle Cloud Always Free — VM.Standard.A1.Flex ARM · 2 OCPU / 12 GB / 150 GB"]
+        NET["VCN / subnet / security list<br/>reserved public IP<br/>(OpenTofu, remote state in Object Storage)"]
+        NET --> VM["Ubuntu ARM VM"]
+        VM --> ANS["Ansible hardening<br/>key-only SSH · ufw · fail2ban<br/>unattended-upgrades · swap · Docker"]
+        ANS --> K3S["Single-node K3s"]
+        K3S --> ARGO["ArgoCD app-of-apps<br/>prune + selfHeal"]
+        ARGO --> APPS["gitops/base workloads<br/>vaultwarden · uptime-kuma · arxiv-morning-brew"]
+        ARGO --> MON["monitoring<br/>Prometheus · Grafana<br/>node-exporter · kube-state-metrics"]
+        ARGO --> CM["cert-manager<br/>letsencrypt-prod (DNS-01)"]
+    end
+
+    CF["Cloudflare edge<br/>DNS (proxied) · WAF · Access"] -->|"only CF + operator IP reach origin"| NET
+    CM -.->|"ACME DNS-01 TXT"| CF
+    BROWSER["Visitor / operator"] --> CF
 ```
 
 ## What this demonstrates
@@ -69,7 +67,7 @@ ansible/        playbook.yml (base), k3s.yml (cluster), inventory, group_vars
 gitops/         ArgoCD Application + base manifests (apps, monitoring, cert-manager)
 scripts/        sync-home-ip.sh — keeps the SSH allow-list in step with a dynamic
                 home IP (see Operations)
-docs/           adding apps, WAF rules review, public status page runbook
+docs/           adding apps, WAF rules review, status page runbook, trade-offs
 ```
 
 ## Deploy it yourself
