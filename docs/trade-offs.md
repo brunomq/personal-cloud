@@ -17,11 +17,12 @@ no multi-zone redundancy at all.
 
 ## Backups are manual and the restore is untested
 
-I take OCI block volume backups from the console and rotate through the five
-free slots by hand. Nothing is scheduled, nothing is copied off-site, and I have
-not run a restore drill for this public copy. The recovery plan is: rebuild with
-OpenTofu and Ansible, let ArgoCD sync, attach the volume snapshot, and take the
-application secrets back out of my password manager.
+Backups are manual because Oracle Cloud's Always Free tier does not offer
+backup policies for block volumes. I take them from the console and rotate
+through the five free slots by hand. Nothing is scheduled, nothing is copied
+off-site, and I have not run a restore drill for this public copy. The recovery
+plan is: rebuild with OpenTofu and Ansible, let ArgoCD sync, attach the volume
+snapshot, and take the application secrets back out of my password manager.
 
 Those secrets are the weak spot. I create them imperatively inside the cluster,
 which keeps them out of a public repo but also means GitOps does not describe
